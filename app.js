@@ -2,6 +2,39 @@
   const STORAGE_KEY = "ha_angah_quiz_state_v1";
   const THEME_KEY = "ha_angah_theme_v1";
 
+  const PRAISE_MESSAGES = [
+    "شطورة حبيبة بابا! 💖 فخور بيكي جداً، كملي يا بطلة!",
+    "شطورة حبيبة بابا! 🌟 إجابة ممتازة، ربنا يوفقك وتجيبي أعلى الدرجات!",
+    "برافو عليكي يا شطورة يا حبيبة بابا! 🎉 ما شاء الله عليكي!",
+    "أحلى شطورة حبيبة بابا! 👏✨ استمري، خطوة بخطوة نحو الامتياز!",
+    "يا سلام عليكي يا شطورة يا حبيبة بابا! 💪❤️ كل سؤال بتحليه بيقربك من التفوق!",
+    "تسلم إيدك يا شطورة يا حبيبة بابا! 🌸 ممتازة بجد!",
+    "عاش يا بطلة! شطورة حبيبة بابا! 🏆 ربنا يحميكي ويزيدك علم!",
+    "الله عليكي يا شطورة يا حبيبة بابا! ⭐👏 كده الامتحان في جيبك!"
+  ];
+
+  function getPraiseMessage(qid) {
+    const idx = hashCode(qid) % PRAISE_MESSAGES.length;
+    return PRAISE_MESSAGES[idx];
+  }
+
+  let toastTimer = null;
+  function showPraiseToast(msg) {
+    let toast = document.getElementById("praiseToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "praiseToast";
+      toast.className = "praise-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 2800);
+  }
+
   const pages = (window.QUIZ_PAGES || []).slice().sort((a, b) => a.pageNumber - b.pageNumber);
 
   // Global vocab pool for distractors
@@ -428,8 +461,8 @@
                 ? `<div class="q-feedback ${chosen === q.answerIndex ? "ok" : "err"}">
                     ${
                       chosen === q.answerIndex
-                        ? "✅ إجابة صحيحة!"
-                        : `❌ إجابة خاطئة — الإجابة الصحيحة: ${escapeHtml(q.options[q.answerIndex])}`
+                        ? `🎉 ${escapeHtml(getPraiseMessage(q.id))}`
+                        : `💪 ولا يهمك يا حبيبة بابا، ركزي في الإجابة الصحيحة: ${escapeHtml(q.options[q.answerIndex])}`
                     }
                     ${q.refText ? `<div style="margin-top:4px;opacity:0.85;font-weight:500;">${escapeHtml(q.refText)}</div>` : ""}
                   </div>`
@@ -540,11 +573,15 @@
       btn.addEventListener("click", () => {
         const qid = btn.getAttribute("data-qid");
         const opt = Number(btn.getAttribute("data-opt"));
+        const qObj = qs.find((x) => x.id === qid);
         answersState[qid] = opt;
         saveState();
         updateOverallProgress();
         renderSidebar();
         renderPageView();
+        if (qObj && opt === qObj.answerIndex) {
+          showPraiseToast(getPraiseMessage(qid));
+        }
       });
     });
   }
@@ -626,8 +663,12 @@
       btn.addEventListener("click", () => {
         const qid = btn.getAttribute("data-qid");
         const opt = Number(btn.getAttribute("data-opt"));
+        const qObj = examQuestions.find((x) => x.id === qid);
         examAnswers[qid] = opt;
         renderExamView();
+        if (qObj && opt === qObj.answerIndex) {
+          showPraiseToast(getPraiseMessage(qid));
+        }
       });
     });
   }
