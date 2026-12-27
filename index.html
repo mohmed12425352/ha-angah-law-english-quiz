@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مذكرة ها أنجح - كويز اللغة الإنجليزية (الفرقة الرابعة حقوق)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Topbar -->
+    <header class="mobile-header">
+      <button id="menuToggle" class="icon-btn" aria-label="القائمة">☰</button>
+      <div class="brand-compact">
+        <span class="brand-badge">ها أنجح</span>
+        <span>إنجليزي حقوق - الفرقة الرابعة</span>
+      </div>
+      <button id="themeToggleMobile" class="icon-btn" aria-label="تبديل المظهر">🌙</button>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-logo">⚖️</div>
+          <div>
+            <h1>ها أنجح في حقوق</h1>
+            <p>اللغة الإنجليزية • الفرقة الرابعة</p>
+          </div>
+        </div>
+        <button id="themeToggle" class="icon-btn" title="تبديل المظهر">🌙</button>
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-row">
+          <span>التقدم الكلي</span>
+          <strong id="overallProgressText">0 / 0</strong>
+        </div>
+        <div class="progress-bar">
+          <div id="overallProgressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-stats">
+          <span id="overallCorrect">✅ 0 صحيح</span>
+          <span id="overallAccuracy">🎯 0%</span>
+        </div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="examModeBtn" class="exam-btn">
+          📝 محاكاة الامتحان (40 سؤال MCQ)
+        </button>
+        <button id="resetProgressBtn" class="reset-btn">
+          🔄 إعادة ضبط التقدم
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <input id="pageSearchInput" type="search" placeholder="ابحث في الصفحات أو الكلمات..." />
+      </div>
+
+      <nav id="pageNav" class="page-nav" aria-label="صفحات المذكرة"></nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div id="contentArea" class="content-area"></div>
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="data/pages_vocab.js"></script>
+  <script src="data/pages_mcq_1.js"></script>
+  <script src="data/pages_mcq_2.js"></script>
+  <script src="data/pages_text_1.js"></script>
+  <script src="data/pages_text_2.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
