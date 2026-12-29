@@ -35,13 +35,26 @@
     }, 2800);
   }
 
-  const pages = (window.QUIZ_PAGES || []).slice().sort((a, b) => a.pageNumber - b.pageNumber);
+  const allPages = (window.QUIZ_PAGES || []).map((p) => ({
+    ...p,
+    booklet: p.booklet || "ha_angah"
+  }));
+
+  let currentBooklet = "ha_angah";
+  function getBookletPages() {
+    return allPages
+      .filter((p) => p.booklet === currentBooklet)
+      .sort((a, b) => a.pageNumber - b.pageNumber);
+  }
 
   // Global vocab pool for distractors
   const allVocab = [];
-  pages.forEach((p) => {
+  allPages.forEach((p) => {
     if (p.type === "vocab" && Array.isArray(p.items)) {
       p.items.forEach((it) => allVocab.push(it));
+    }
+    if (Array.isArray(p.extraVocab)) {
+      p.extraVocab.forEach((it) => allVocab.push(it));
     }
   });
 
@@ -78,19 +91,14 @@
   function buildPageQuestions(page) {
     if (page._cachedQuestions) return page._cachedQuestions;
     const qs = [];
+    const prefix = page.booklet === "daheeh" ? `d_p${page.pageNumber}` : `p${page.pageNumber}`;
 
-    if (page.type === "info") {
-      (page.questions || []).forEach((q) => {
-        const res = shuffleOptionsWithAnswer(q.options, q.answerIndex, q.id);
-        qs.push({ ...q, options: res.options, answerIndex: res.answerIndex });
-      });
-    } else if (page.type === "vocab") {
-      const pool = page.items.length >= 8 ? page.items : allVocab;
-      page.items.forEach((item, idx) => {
-        const qIdAr = `p${page.pageNumber}_v${idx}_ar`;
-        const qIdEn = `p${page.pageNumber}_v${idx}_en`;
+    function pushVocabQuestions(vocabItems, tag) {
+      const pool = vocabItems.length >= 8 ? vocabItems : allVocab;
+      vocabItems.forEach((item, idx) => {
+        const qIdAr = `${prefix}_${tag}${idx}_ar`;
+        const qIdEn = `${prefix}_${tag}${idx}_en`;
 
-        // Pick 3 distinct Arabic distractors
         const arDistractors = [];
         const arCandidates = seededShuffle(
           pool.filter((x) => x.ar !== item.ar),
@@ -110,7 +118,6 @@
           refText: `${item.en} = ${item.ar}`
         });
 
-        // Pick 3 distinct English distractors
         const enDistractors = [];
         const enCandidates = seededShuffle(
           pool.filter((x) => x.en !== item.en),
@@ -130,10 +137,23 @@
           refText: `${item.en} = ${item.ar}`
         });
       });
+    }
+
+    if (page.type === "info") {
+      (page.questions || []).forEach((q) => {
+        const res = shuffleOptionsWithAnswer(q.options, q.answerIndex, q.id);
+        qs.push({ ...q, options: res.options, answerIndex: res.answerIndex });
+      });
+    } else if (page.type === "vocab") {
+      pushVocabQuestions(page.items, "v");
     } else if (page.type === "mcq_list") {
+      if (Array.isArray(page.extraVocab) && page.extraVocab.length) {
+        pushVocabQuestions(page.extraVocab, "ev");
+      }
+
       page.items.forEach((item) => {
         qs.push({
-          id: `p${page.pageNumber}_q${item.num}_en`,
+          id: `${prefix}_q${item.num}_en`,
           lang: "en",
           prompt: `(${item.num}) ${item.en}`,
           options: item.optionsEn,
@@ -141,7 +161,7 @@
           refText: item.ar
         });
         qs.push({
-          id: `p${page.pageNumber}_q${item.num}_ar`,
+          id: `${prefix}_q${item.num}_ar`,
           lang: "ar",
           prompt: `(${item.num}) ${item.ar}`,
           options: item.optionsAr,
@@ -151,8 +171,8 @@
       });
 
       (page.extraTexts || []).forEach((ex, idx) => {
-        const idAr = `p${page.pageNumber}_ex${idx}_ar`;
-        const idEn = `p${page.pageNumber}_ex${idx}_en`;
+        const idAr = `${prefix}_ex${idx}_ar`;
+        const idEn = `${prefix}_ex${idx}_en`;
         const resAr = shuffleOptionsWithAnswer(ex.qAr.options, ex.qAr.answerIndex, idAr);
         const resEn = shuffleOptionsWithAnswer(ex.qEn.options, ex.qEn.answerIndex, idEn);
         qs.push({
@@ -172,8 +192,8 @@
       });
     } else if (page.type === "text_points") {
       page.items.forEach((item, idx) => {
-        const idAr = `p${page.pageNumber}_t${idx}_ar`;
-        const idEn = `p${page.pageNumber}_t${idx}_en`;
+        const idAr = `${prefix}_t${idx}_ar`;
+        const idEn = `${prefix}_t${idx}_en`;
         const resAr = shuffleOptionsWithAnswer(item.qAr.options, item.qAr.answerIndex, idAr);
         const resEn = shuffleOptionsWithAnswer(item.qEn.options, item.qEn.answerIndex, idEn);
         qs.push({
@@ -205,7 +225,7 @@
     answersState = {};
   }
 
-  let currentPageNumber = pages[0] ? pages[0].pageNumber : 1;
+  let currentPageNumber = 1;
   let currentTab = "study"; // "study" | "quiz"
   let quizLangFilter = "all"; // "all" | "ar" | "en"
   let examMode = false;
@@ -263,7 +283,7 @@
     let answeredQ = 0;
     let correctQ = 0;
 
-    pages.forEach((p) => {
+    getBookletPages().forEach((p) => {
       const qs = buildPageQuestions(p);
       totalQ += qs.length;
       qs.forEach((q) => {
@@ -286,10 +306,10 @@
     const q = searchQuery.trim().toLowerCase();
     pageNav.innerHTML = "";
 
-    pages.forEach((p) => {
+    getBookletPages().forEach((p) => {
       if (q) {
         const matchTitle = p.title.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q);
-        const matchItems = (p.items || []).some(
+        const matchItems = [...(p.items || []), ...(p.extraVocab || [])].some(
           (it) =>
             (it.en && it.en.toLowerCase().includes(q)) ||
             (it.ar && it.ar.toLowerCase().includes(q))
@@ -363,6 +383,25 @@
     }
 
     if (page.type === "mcq_list") {
+      const extraVocabHtml = (page.extraVocab && page.extraVocab.length)
+        ? `<div class="vocab-grid" style="margin-bottom:16px;">
+            ${page.extraVocab
+              .map(
+                (item, idx) => `
+              <div class="vocab-card">
+                <div class="vocab-top">
+                  <span class="study-num">مصطلح #${idx + 1}</span>
+                  <button class="speak-btn" data-speak="${escapeAttr(item.en)}">🔊 استماع</button>
+                </div>
+                <div class="vocab-en">${escapeHtml(item.en)}</div>
+                <div class="vocab-ar">${escapeHtml(item.ar)}</div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>`
+        : "";
+
       const mcqsHtml = page.items
         .map(
           (item) => `
@@ -396,7 +435,7 @@
         )
         .join("");
 
-      return `<div class="study-list">${mcqsHtml}${extraHtml}</div>`;
+      return `${extraVocabHtml}<div class="study-list">${mcqsHtml}${extraHtml}</div>`;
     }
 
     return "";
@@ -477,9 +516,11 @@
   }
 
   function renderPageView() {
-    const pageIdx = pages.findIndex((p) => p.pageNumber === currentPageNumber);
+    const pages = getBookletPages();
+    const pageIdx = Math.max(0, pages.findIndex((p) => p.pageNumber === currentPageNumber));
     const page = pages[pageIdx] || pages[0];
     const qs = buildPageQuestions(page);
+    const totalStudyCount = (page.items || []).length + (page.extraVocab || []).length;
 
     contentArea.innerHTML = `
       <div class="page-header-card">
@@ -499,7 +540,7 @@
       <div class="tabs-bar">
         <div class="tab-group">
           <button class="tab-btn ${currentTab === "study" ? "active" : ""}" id="tabStudy">
-            📖 محتوى الصفحة بالكامل (${(page.items || []).length})
+            📖 محتوى الصفحة بالكامل (${totalStudyCount})
           </button>
           <button class="tab-btn ${currentTab === "quiz" ? "active" : ""}" id="tabQuiz">
             ✍️ كويز الصفحة عربي + إنجليزي (${qs.length} سؤال)
@@ -588,8 +629,8 @@
 
   function startExamMode() {
     const allQs = [];
-    pages.forEach((p) => {
-      if (p.pageNumber >= 2) {
+    allPages.forEach((p) => {
+      if (p.type !== "info") {
         buildPageQuestions(p).forEach((q) => allQs.push(q));
       }
     });
@@ -695,6 +736,17 @@
   pageSearchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value;
     renderSidebar();
+  });
+
+  document.querySelectorAll(".booklet-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentBooklet = btn.getAttribute("data-booklet");
+      document.querySelectorAll(".booklet-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      examMode = false;
+      currentPageNumber = 1;
+      render();
+    });
   });
 
   examModeBtn.addEventListener("click", startExamMode);
